@@ -1,0 +1,16 @@
+{
+  "name": "adc-mehedi-service-configuration-e2e",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Playwright end-to-end coverage for maker/checker service configuration workflows",
+  "scripts": {
+    "test": "playwright test",
+    "test:headed": "playwright test --headed",
+    "test:debug": "playwright test --debug",
+    "report": "playwright show-report"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.57.0",
+    "dotenv": "^16.4.7"
+  }
+}
