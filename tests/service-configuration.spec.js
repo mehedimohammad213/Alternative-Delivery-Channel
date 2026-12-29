@@ -79,6 +79,14 @@ test.describe('service configuration workflow', () => {
     await expect(rows.filter({ hasText: /rejected/i })).toHaveCount(1);
 
     await page.getByRole('tab', { name: 'Services' }).click();
+    const serviceSearch = page.getByRole('searchbox', { name: 'Search code or name' });
+    await serviceSearch.fill(runId);
+
+    const filteredServices = requestRows(page, new RegExp(runId));
+    await expect(filteredServices).toHaveCount(2);
+    await expect(filteredServices.first()).toContainText(runId);
+
+    await serviceSearch.fill('');
     const services = requestRows(page, new RegExp(runId));
     await expect(services).toHaveCount(2);
     await services.nth(0).click();
