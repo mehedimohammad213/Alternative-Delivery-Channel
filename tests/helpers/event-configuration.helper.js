@@ -1,16 +1,21 @@
-const { expect } = require('@playwright/test');
-const { finishSentForApprovalDialog } = require('./approval.helper');
+const { configurationPages } = require('../data/configuration-pages');
+const {
+  openCreatePage,
+  submitAndCheckRequired,
+  submitForApproval,
+  editTextField,
+  deactivate,
+  configurationRows,
+} = require('./configuration-workflow.helper');
 
-const eventConfigurationPath = '/approvals/configuration/event-master';
+const eventConfigurationPath = configurationPages.event.path;
 
 async function openCreateEvent(page) {
-  await page.goto(eventConfigurationPath);
-  await page.getByRole('button', { name: 'Create New' }).click();
+  await openCreatePage(page, configurationPages.event);
 }
 
 async function submitAndCheckRequiredEventFields(page) {
-  await page.getByRole('button', { name: 'Submit for Approval' }).click();
-  await expect(page.getByText(/required|please select at least one/i).first()).toBeVisible();
+  await submitAndCheckRequired(page, /required|please select at least one/i);
 }
 
 async function fillVisibleEventForm(page, name) {
@@ -21,27 +26,19 @@ async function fillVisibleEventForm(page, name) {
 }
 
 async function submitUniqueEvent(page) {
-  await page.getByRole('button', { name: 'Submit for Approval' }).click();
-  return finishSentForApprovalDialog(page);
+  return submitForApproval(page);
 }
 
 async function editEventName(page, suffix) {
-  const editDialog = page.getByRole('dialog').filter({ hasText: /Edit Event/i });
-  await expect(editDialog).toBeVisible();
-  const eventName = editDialog.getByRole('textbox', { name: 'Event Name*' });
-  await eventName.fill(`${await eventName.inputValue()} ${suffix}`);
-  await editDialog.getByRole('button', { name: /Submit for Approval|Save/i }).click();
-  return finishSentForApprovalDialog(page);
+  return editTextField(page, configurationPages.event, suffix, /Edit Event/i);
 }
 
 async function deactivateEvent(page) {
-  await page.getByRole('button', { name: /^Deactivate$/i }).click();
-  await page.getByRole('button', { name: /Submit|Confirm|Yes/i }).click();
-  return finishSentForApprovalDialog(page);
+  return deactivate(page);
 }
 
 function eventRows(page, eventPattern) {
-  return page.locator('tr:visible, [role="row"]:visible').filter({ hasText: eventPattern });
+  return configurationRows(page, eventPattern);
 }
 
 module.exports = {

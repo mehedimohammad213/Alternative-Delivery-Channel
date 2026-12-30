@@ -5,7 +5,13 @@ async function visitAllPages(page, visitPage) {
     await visitPage(page);
     const next = page.getByRole('button', { name: 'Next page' });
     if (await next.isDisabled()) break;
+
+    const firstRow = page.locator('tbody tr:visible').first();
+    const firstRowText = await firstRow.innerText().catch(() => null);
     await next.click();
+    if (firstRowText) {
+      await expect(firstRow).not.toHaveText(firstRowText);
+    }
   }
 }
 

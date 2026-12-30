@@ -1,17 +1,21 @@
-const { expect } = require('@playwright/test');
-const { finishSentForApprovalDialog } = require('./approval.helper');
 const { uniqueServiceCode } = require('../data/test-data');
+const { configurationPages } = require('../data/configuration-pages');
+const { finishSentForApprovalDialog } = require('./approval.helper');
+const {
+  openCreatePage,
+  submitAndCheckRequired,
+  submitForApproval,
+  configurationRows,
+} = require('./configuration-workflow.helper');
 
-const serviceConfigurationPath = '/approvals/configuration/service-configuration';
+const serviceConfigurationPath = configurationPages.service.path;
 
 async function openCreateServiceConfiguration(page) {
-  await page.goto(serviceConfigurationPath);
-  await page.getByRole('button', { name: 'Create New' }).click();
+  await openCreatePage(page, configurationPages.service);
 }
 
 async function submitAndCheckRequiredFields(page) {
-  await page.getByRole('button', { name: 'Submit for Approval' }).click();
-  await expect(page.getByText(/required|must be selected|please fill/i).first()).toBeVisible();
+  await submitAndCheckRequired(page, /required|must be selected|please fill/i);
 }
 
 async function fillVisibleForm(page, name, index) {
@@ -40,7 +44,7 @@ async function submitUniqueService(page, name, index) {
 }
 
 function requestRows(page, requestPattern) {
-  return page.locator('tr:visible, [role="row"]:visible').filter({ hasText: requestPattern });
+  return configurationRows(page, requestPattern);
 }
 
 module.exports = {

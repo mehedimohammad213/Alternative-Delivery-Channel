@@ -36,12 +36,15 @@ test.describe('service configuration workflow', () => {
     }
 
     await page.getByRole('tab', { name: 'My Requests' }).click();
-    let matchedRequestCount = 0;
+    const matchedRequestIds = new Set();
     const myRequestPattern = new RegExp(runId);
     await visitAllPages(page, async (currentPage) => {
-      matchedRequestCount += await requestRows(currentPage, myRequestPattern).count();
+      const rowTexts = await requestRows(currentPage, myRequestPattern).allTextContents();
+      for (const requestId of createdRequestIds) {
+        if (rowTexts.some((rowText) => rowText.includes(requestId))) matchedRequestIds.add(requestId);
+      }
     });
-    expect(matchedRequestCount).toBe(3);
+    expect(matchedRequestIds.size).toBe(3);
 
     await auth.loginAs('checker');
     await page.goto('/approvals/approval-queues/system-configuration-approval');

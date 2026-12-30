@@ -38,11 +38,14 @@ test.describe('event master workflow', () => {
 
     await page.getByRole('tab', { name: 'My Requests' }).click();
     const requestPattern = new RegExp(eventRequestIds.filter(Boolean).join('|'));
-    let matchedRequestCount = 0;
+    const matchedRequestIds = new Set();
     await visitAllPages(page, async (currentPage) => {
-      matchedRequestCount += await eventRows(currentPage, requestPattern).count();
+      const rowTexts = await eventRows(currentPage, requestPattern).allTextContents();
+      for (const requestId of eventRequestIds) {
+        if (rowTexts.some((rowText) => rowText.includes(requestId))) matchedRequestIds.add(requestId);
+      }
     });
-    expect(matchedRequestCount).toBe(3);
+    expect(matchedRequestIds.size).toBe(3);
 
     await auth.loginAs('checker');
     await page.goto('/approvals/approval-queues/system-configuration-approval');
