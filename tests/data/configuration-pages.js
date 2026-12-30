@@ -9,6 +9,10 @@ const configurationPages = {
     nameField: 'Event Name*',
     searchLabel: 'Search Event ID or Name',
   },
+  serviceRequest: {
+    path: '/approvals/configuration/service-request-configuration',
+    searchLabel: 'Search Code or Name',
+  },
 };
 
 module.exports = { configurationPages };

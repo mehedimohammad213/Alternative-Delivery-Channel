@@ -18,8 +18,7 @@ const {
 const {
   confirmDecision,
   rejectRequest,
-  waitForApprovalQueue,
-  waitForRequestToLeaveQueue,
+  waitForApprovalRequest,
 } = require('./helpers/approval.helper');
 const { visitAllPages } = require('./helpers/pagination.helper');
 
@@ -53,6 +52,7 @@ test.describe('event master workflow', () => {
     await expect(queueRows).toHaveCount(eventRequestIds.length);
 
     for (let i = 0; i < eventRequestIds.length; i += 1) {
+      await waitForApprovalRequest(page, eventRequestIds[i]);
       await page.getByRole('row', { name: new RegExp(eventRequestIds[i]) }).click();
       if (i === 2) {
         const remarks = page.getByRole('textbox', { name: /Remarks.*reject/i });
@@ -64,8 +64,6 @@ test.describe('event master workflow', () => {
         await confirmDecision(page);
       }
       await page.goto('/approvals/approval-queues/system-configuration-approval');
-      await waitForApprovalQueue(page);
-      await waitForRequestToLeaveQueue(page, eventRequestIds[i]);
     }
 
     await page.getByRole('tab', { name: /Approval History/i }).click();
@@ -160,7 +158,6 @@ test.describe('event master workflow', () => {
       await page.getByRole('button', { name: /approve/i }).click();
       await confirmDecision(page);
       await page.goto('/approvals/approval-queues/system-configuration-approval');
-      await waitForApprovalQueue(page);
     }
 
     await page.getByRole('tab', { name: /Approval History/i }).click();

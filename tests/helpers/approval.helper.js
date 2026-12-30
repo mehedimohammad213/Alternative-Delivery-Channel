@@ -29,6 +29,12 @@ async function waitForApprovalQueue(page) {
   ).toBeVisible({ timeout: 15_000 });
 }
 
+async function waitForApprovalRequest(page, requestId) {
+  await expect(
+    page.getByRole('row').filter({ hasText: requestId }).first()
+  ).toBeVisible({ timeout: 15_000 });
+}
+
 async function waitForRequestToLeaveQueue(page, requestId) {
   const requestRow = page.getByRole('row', { name: new RegExp(requestId) });
   for (let attempt = 0; attempt < 10; attempt += 1) {
@@ -45,5 +51,6 @@ module.exports = {
   confirmDecision,
   rejectRequest,
   waitForApprovalQueue,
+  waitForApprovalRequest,
   waitForRequestToLeaveQueue,
 };
