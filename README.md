@@ -1,6 +1,6 @@
 # ADC Mehedi Playwright project
 
-Playwright end-to-end automation for the ADC Admin Panel maker/checker service-configuration workflow.
+Playwright end-to-end automation for the ADC Admin Panel Maker/Checker service-configuration and event-master workflows.
 
 ## 1. Project setup
 
@@ -23,8 +23,15 @@ tests/
 └── service-configuration.spec.js
 ```
 
+The current workflow also includes `event-master.spec.js`, `event-configuration.helper.js`,
+`configuration-workflow.helper.js`, and `configuration-pages.js` for the Event Master and
+shared configuration flows.
+
 - `auth.fixture.js` provides reusable Maker and Checker authentication.
 - `service-configuration.helper.js` handles creation and duplicate-code retries.
+- `event-configuration.helper.js` handles event creation, editing, and deactivation.
+- `configuration-workflow.helper.js` provides shared form and request workflows.
+- `event-master.spec.js` contains the complete Event Master workflow.
 - `approval.helper.js` handles approval, rejection, confirmation, and queue waits.
 - `pagination.helper.js` supports dedicated tests across all 14 pages.
 - `test-data.js` generates unique run data and stores request IDs.
@@ -48,7 +55,7 @@ The `.env` file is private and excluded from Git. Never commit or share it. Use 
 ## 4. Install and run
 
 ```powershell
-cd "C:\Users\MDMehediHasan\Documents\New folder"
+cd "C:\Users\MDMehediHasan\Documents\Alternative Delivery channel"
 npm install
 npx playwright install chromium
 npm test
@@ -106,12 +113,60 @@ Existing configurations are not deleted or overwritten.
 5. Submit the edit request.
 6. Deactivate another approved service and submit the request.
 7. Leave the rejected service unchanged.
+8. Open My Requests and verify the two new requests.
+
+The Services tab also verifies search by service name and filters for Banking Channel,
+Banking Segment, Cut-off Applicable, and Global Status.
 
 ### Checker approves update requests
 
 1. Log in as Checker.
 2. Open System & Configuration Approval.
 3. Approve both update requests.
+4. Verify Approval History.
+
+### Event Master: Maker creates three events
+
+1. Log in as Maker and select the Maker role.
+2. Open Event Master/Event Configuration.
+3. Submit an empty form and verify required-field validation.
+4. Fill the event name, CNB banking channel, Agent Banking segment, and Active status.
+5. Submit the event for approval.
+6. Repeat the creation flow three times.
+7. Open My Requests and verify the three new event requests.
+
+### Event Master: Checker approves and rejects creation requests
+
+1. Log in as Checker and select the Checker role.
+2. Open System & Configuration Approval.
+3. Open the three saved event request IDs.
+4. Approve the first two event requests.
+5. Reject the third event request with remarks.
+6. Verify the approved event requests in Approval History.
+
+### Event Master: Maker verifies and filters events
+
+1. Log in as Maker.
+2. Open My Requests and verify two approved and one rejected event request.
+3. Open the Events tab.
+4. Search using the current test run ID and verify two approved events.
+5. Filter by CNB, Agent Banking, and Active.
+6. Verify both filtered events match all selected filters.
+
+### Event Master: Maker edits and deactivates events
+
+1. Edit the first approved event and change its event name.
+2. Submit the edit request.
+3. Deactivate the second approved event.
+4. Submit the deactivation request.
+5. Leave the rejected event unchanged.
+6. Open My Requests and verify the two new event update requests.
+
+### Event Master: Checker approves update requests
+
+1. Log in as Checker.
+2. Open System & Configuration Approval.
+3. Approve both event update requests.
 4. Verify Approval History.
 
 ### Screenshots
@@ -123,6 +178,12 @@ test-results/checker-pending-approval.png
 test-results/checker-approval-history.png
 test-results/service-configuration-tab.png
 test-results/my-response-tab.png
+test-results/service-filtered-results.png
+test-results/event-checker-pending-approval.png
+test-results/event-checker-approval-history.png
+test-results/event-tab.png
+test-results/event-my-requests-tab.png
+test-results/event-filtered-results.png
 ```
 
 ## 6. Pagination plan

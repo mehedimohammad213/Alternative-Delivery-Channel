@@ -33,7 +33,7 @@ test.describe('event master workflow', () => {
       await openCreateEvent(page);
       await submitAndCheckRequiredEventFields(page);
       await fillVisibleEventForm(page, uniqueEventName(i));
-      eventRequestIds.push(await submitUniqueEvent(page));
+      eventRequestIds.push(await submitUniqueEvent(page, uniqueEventName(i)));
     }
 
     await page.getByRole('tab', { name: 'My Requests' }).click();
@@ -45,12 +45,12 @@ test.describe('event master workflow', () => {
         if (rowTexts.some((rowText) => rowText.includes(requestId))) matchedRequestIds.add(requestId);
       }
     });
-    expect(matchedRequestIds.size).toBe(3);
+    expect(matchedRequestIds.size).toBe(eventRequestIds.length);
 
     await auth.loginAs('checker');
     await page.goto('/approvals/approval-queues/system-configuration-approval');
     const queueRows = eventRows(page, requestPattern);
-    await expect(queueRows).toHaveCount(3);
+    await expect(queueRows).toHaveCount(eventRequestIds.length);
 
     for (let i = 0; i < eventRequestIds.length; i += 1) {
       await page.getByRole('row', { name: new RegExp(eventRequestIds[i]) }).click();
@@ -74,6 +74,8 @@ test.describe('event master workflow', () => {
       await historySearch.fill(eventRequestIds[i]);
       await expect(page.getByRole('row', { name: new RegExp(eventRequestIds[i]) })).toContainText(/Approved/i);
     }
+    await historySearch.fill(eventRequestIds[2]);
+    await expect(page.getByRole('row', { name: new RegExp(eventRequestIds[2]) })).toContainText(/Rejected/i);
   });
 
   test('maker verifies event decisions and filters event data', async ({ page, auth }) => {
@@ -83,7 +85,7 @@ test.describe('event master workflow', () => {
     await page.getByRole('tab', { name: 'My Requests' }).click();
     const requestPattern = new RegExp(eventRequestIds.filter(Boolean).join('|'));
     const requests = eventRows(page, requestPattern);
-    await expect(requests).toHaveCount(3);
+    await expect(requests).toHaveCount(eventRequestIds.length);
     await expect(requests.filter({ hasText: /approved/i })).toHaveCount(2);
     await expect(requests.filter({ hasText: /rejected/i })).toHaveCount(1);
 
@@ -102,12 +104,13 @@ test.describe('event master workflow', () => {
     await page.getByRole('button', { name: 'Apply' }).click();
 
     const filteredEvents = eventRows(page, new RegExp(runId));
-    await expect(filteredEvents).toHaveCount(2);
-    for (let i = 0; i < 2; i += 1) {
+    await expect(filteredEvents).toHaveCount(eventRequestIds.length - 1);
+    for (let i = 0; i < eventRequestIds.length - 1; i += 1) {
       await expect(filteredEvents.nth(i)).toContainText(/CNB/i);
       await expect(filteredEvents.nth(i)).toContainText(/Agent Banking/i);
       await expect(filteredEvents.nth(i)).toContainText(/Active/i);
     }
+    await page.screenshot({ path: 'test-results/event-filtered-results.png', fullPage: true });
   });
 
   test('maker edits one approved event and deactivates another', async ({ page, auth }) => {
@@ -129,6 +132,19 @@ test.describe('event master workflow', () => {
     await expect(secondEvent).toBeVisible();
     await secondEvent.click();
     eventUpdateRequestIds.push(await deactivateEvent(page));
+
+    await page.getByRole('tab', { name: 'My Requests' }).click();
+    const updateRequestPattern = new RegExp(eventUpdateRequestIds.filter(Boolean).join('|'));
+    const matchedUpdateRequestIds = new Set();
+    await visitAllPages(page, async (currentPage) => {
+      const rowTexts = await eventRows(currentPage, updateRequestPattern).allTextContents();
+      for (const requestId of eventUpdateRequestIds) {
+        if (requestId && rowTexts.some((rowText) => rowText.includes(requestId))) {
+          matchedUpdateRequestIds.add(requestId);
+        }
+      }
+    });
+    expect(matchedUpdateRequestIds.size).toBe(eventUpdateRequestIds.length);
   });
 
   test('checker approves event updates and maker captures event tabs', async ({ page, auth }) => {
@@ -136,10 +152,10 @@ test.describe('event master workflow', () => {
     await page.goto('/approvals/approval-queues/system-configuration-approval');
     const updatePattern = new RegExp(eventUpdateRequestIds.filter(Boolean).join('|'));
     const updates = eventRows(page, updatePattern);
-    await expect(updates).toHaveCount(2);
+    await expect(updates).toHaveCount(eventUpdateRequestIds.length);
     await page.screenshot({ path: 'test-results/event-checker-pending-approval.png', fullPage: true });
 
-    for (let i = 0; i < 2; i += 1) {
+    for (let i = 0; i < eventUpdateRequestIds.length; i += 1) {
       await updates.nth(0).click();
       await page.getByRole('button', { name: /approve/i }).click();
       await confirmDecision(page);
@@ -148,7 +164,11 @@ test.describe('event master workflow', () => {
     }
 
     await page.getByRole('tab', { name: /Approval History/i }).click();
-    await expect(page.getByText(/approved/i).first()).toBeVisible();
+    const historySearch = page.getByRole('searchbox', { name: /Search by Request ID/i }).last();
+    for (const requestId of eventUpdateRequestIds) {
+      await historySearch.fill(requestId);
+      await expect(page.getByRole('row', { name: new RegExp(requestId) })).toContainText(/Approved/i);
+    }
     await page.screenshot({ path: 'test-results/event-checker-approval-history.png', fullPage: true });
 
     await auth.loginAs('maker');

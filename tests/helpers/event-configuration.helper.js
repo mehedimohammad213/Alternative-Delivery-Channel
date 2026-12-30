@@ -2,11 +2,11 @@ const { configurationPages } = require('../data/configuration-pages');
 const {
   openCreatePage,
   submitAndCheckRequired,
-  submitForApproval,
   editTextField,
   deactivate,
   configurationRows,
 } = require('./configuration-workflow.helper');
+const { finishSentForApprovalDialog } = require('./approval.helper');
 
 const eventConfigurationPath = configurationPages.event.path;
 
@@ -25,8 +25,22 @@ async function fillVisibleEventForm(page, name) {
   await page.getByRole('radio', { name: 'Active', exact: true }).click();
 }
 
-async function submitUniqueEvent(page) {
-  return submitForApproval(page);
+async function submitUniqueEvent(page, name) {
+  const nameInput = page.getByRole('textbox', { name: 'Event Name*' });
+
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    await page.getByRole('button', { name: 'Submit for Approval' }).click();
+
+    const duplicateMessage = page.getByText(/already exists|duplicate/i).first();
+    if (await duplicateMessage.isVisible().catch(() => false)) {
+      await nameInput.fill(`${name}-${attempt + 1}`);
+      continue;
+    }
+
+    return finishSentForApprovalDialog(page);
+  }
+
+  throw new Error(`Could not create a unique event name for ${name} after 3 attempts`);
 }
 
 async function editEventName(page, suffix) {

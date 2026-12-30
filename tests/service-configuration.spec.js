@@ -44,13 +44,13 @@ test.describe('service configuration workflow', () => {
         if (rowTexts.some((rowText) => rowText.includes(requestId))) matchedRequestIds.add(requestId);
       }
     });
-    expect(matchedRequestIds.size).toBe(3);
+    expect(matchedRequestIds.size).toBe(createdRequestIds.length);
 
     await auth.loginAs('checker');
     await page.goto('/approvals/approval-queues/system-configuration-approval');
     const requestPattern = new RegExp(createdRequestIds.filter(Boolean).join('|'));
     const rows = requestRows(page, requestPattern);
-    await expect(rows).toHaveCount(3);
+    await expect(rows).toHaveCount(createdRequestIds.length);
 
     for (let i = 0; i < createdRequestIds.length; i += 1) {
       await page.getByRole('row', { name: new RegExp(createdRequestIds[i]) }).click();
@@ -74,6 +74,8 @@ test.describe('service configuration workflow', () => {
       await historySearch.fill(createdRequestIds[i]);
       await expect(page.getByRole('row', { name: new RegExp(createdRequestIds[i]) })).toContainText(/Approved/i);
     }
+    await historySearch.fill(createdRequestIds[2]);
+    await expect(page.getByRole('row', { name: new RegExp(createdRequestIds[2]) })).toContainText(/Rejected/i);
   });
 
   test('maker views decisions, edits one approved request, and deactivates another', async ({ page, auth }) => {
@@ -83,7 +85,7 @@ test.describe('service configuration workflow', () => {
 
     const requestPattern = new RegExp(createdRequestIds.filter(Boolean).join('|'));
     const rows = requestRows(page, requestPattern);
-    await expect(rows).toHaveCount(3);
+    await expect(rows).toHaveCount(createdRequestIds.length);
     await expect(rows.filter({ hasText: /approved/i })).toHaveCount(2);
     await expect(rows.filter({ hasText: /rejected/i })).toHaveCount(1);
 
@@ -94,8 +96,46 @@ test.describe('service configuration workflow', () => {
     const filteredServices = requestRows(page, new RegExp(runId));
     await expect(filteredServices).toHaveCount(2);
     await expect(filteredServices.first()).toContainText(runId);
+    await expect(filteredServices).toContainText(/Agent Banking/i);
+    await expect(filteredServices).toContainText(/Bank Asia Zen App/i);
+
+    await serviceSearch.fill(`PW Service Configuration ${runId} 1`);
+    const searchedService = requestRows(page, new RegExp(`PW Service Configuration ${runId} 1`));
+    await expect(searchedService).toHaveCount(1);
+    await expect(searchedService.first()).toContainText(/PW Service Configuration/i);
 
     await serviceSearch.fill('');
+    await page.getByRole('button', { name: /^Filters$/i }).click();
+    await page.getByRole('combobox', { name: 'Banking Channel' }).selectOption({ label: 'Bank Asia Zen App' });
+    await page.getByRole('combobox', { name: 'Banking Segment' }).selectOption({ label: 'Agent Banking' });
+    await page.getByRole('combobox', { name: 'Cut-off Applicable' }).selectOption({ label: 'No' });
+    await page.getByRole('button', { name: /^Apply$/i }).click();
+
+    const filteredByConfiguration = requestRows(page, new RegExp(runId));
+    await expect(filteredByConfiguration).toHaveCount(2);
+    for (let i = 0; i < 2; i += 1) {
+      await expect(filteredByConfiguration.nth(i)).toContainText(/Zen App/i);
+      await expect(filteredByConfiguration.nth(i)).toContainText(/Agent Banking/i);
+      await expect(filteredByConfiguration.nth(i)).toContainText(/No/i);
+    }
+    await page.screenshot({ path: 'test-results/service-filtered-results.png', fullPage: true });
+
+    await page.getByRole('button', { name: /^Filters$/i }).click();
+    await page.getByRole('combobox', { name: 'Global Status' }).selectOption({ label: 'Active' });
+    await page.getByRole('button', { name: /^Apply$/i }).click();
+    const activeServices = requestRows(page, new RegExp(runId));
+    await expect(activeServices).not.toHaveCount(0);
+    for (const row of await activeServices.all()) {
+      await expect(row).toContainText(/Active/i);
+    }
+
+    await page.getByRole('button', { name: /^Filters$/i }).click();
+    await page.getByRole('button', { name: /^Reset$/i }).click();
+    const filtersDialog = page.getByRole('dialog', { name: 'Filters' });
+    if (await filtersDialog.isVisible().catch(() => false)) {
+      await page.getByRole('button', { name: /^Cancel$/i }).click();
+    }
+
     const services = requestRows(page, new RegExp(runId));
     await expect(services).toHaveCount(2);
     await services.nth(0).click();
@@ -113,6 +153,19 @@ test.describe('service configuration workflow', () => {
     await page.getByRole('button', { name: /^Deactivate$/i }).click();
     await page.getByRole('button', { name: /Submit|Confirm|Yes/i }).click();
     updateRequestIds.push(await finishSentForApprovalDialog(page));
+
+    await page.getByRole('tab', { name: 'My Requests' }).click();
+    const updateRequestPattern = new RegExp(updateRequestIds.filter(Boolean).join('|'));
+    const matchedUpdateRequestIds = new Set();
+    await visitAllPages(page, async (currentPage) => {
+      const rowTexts = await requestRows(currentPage, updateRequestPattern).allTextContents();
+      for (const requestId of updateRequestIds) {
+        if (requestId && rowTexts.some((rowText) => rowText.includes(requestId))) {
+          matchedUpdateRequestIds.add(requestId);
+        }
+      }
+    });
+    expect(matchedUpdateRequestIds.size).toBe(updateRequestIds.length);
   });
 
   test('checker approves both update requests and maker captures both service tabs', async ({ page, auth }) => {
@@ -120,10 +173,10 @@ test.describe('service configuration workflow', () => {
     await page.goto('/approvals/approval-queues/system-configuration-approval');
     const updatePattern = new RegExp(updateRequestIds.filter(Boolean).join('|'));
     const updates = requestRows(page, updatePattern);
-    await expect(updates).toHaveCount(2);
+    await expect(updates).toHaveCount(updateRequestIds.length);
     await page.screenshot({ path: 'test-results/checker-pending-approval.png', fullPage: true });
 
-    for (let i = 0; i < 2; i += 1) {
+    for (let i = 0; i < updateRequestIds.length; i += 1) {
       await updates.nth(0).click();
       await page.getByRole('button', { name: /approve/i }).click();
       await confirmDecision(page);
@@ -132,7 +185,11 @@ test.describe('service configuration workflow', () => {
     }
 
     await page.getByRole('tab', { name: /Approval History/i }).click();
-    await expect(page.getByText(/approved/i).first()).toBeVisible();
+    const historySearch = page.getByRole('searchbox', { name: /Search by Request ID/i }).last();
+    for (const requestId of updateRequestIds) {
+      await historySearch.fill(requestId);
+      await expect(page.getByRole('row', { name: new RegExp(requestId) })).toContainText(/Approved/i);
+    }
     await page.screenshot({ path: 'test-results/checker-approval-history.png', fullPage: true });
 
     await auth.loginAs('maker');
