@@ -13,6 +13,10 @@ const configurationPages = {
     path: '/approvals/configuration/service-request-configuration',
     searchLabel: 'Search Code or Name',
   },
+  npsbBankWallet: {
+    path: '/approvals/configuration/npsb-bank-wallet-setup',
+    searchLabel: 'Search Bank or Wallet',
+  },
 };
 
 module.exports = { configurationPages };

@@ -6,6 +6,8 @@ const eventRequestIds = [];
 const eventUpdateRequestIds = [];
 const serviceRequestTypeIds = [];
 const serviceRequestUpdateIds = [];
+const npsbRequestIds = [];
+const npsbUpdateRequestIds = [];
 
 function uniqueServiceName(index) {
   return `PW Service Configuration ${runId} ${index}`;
@@ -27,6 +29,14 @@ function uniqueRequestTypeName(index) {
   return `PW Service Request ${runId} ${index}`;
 }
 
+function uniqueNpsbBankCode(index) {
+  return String((Number(runId.slice(-3)) + index) % 1000).padStart(3, '0');
+}
+
+function uniqueNpsbBankName(index) {
+  return `PW NPSB Participant ${runId} ${index}`;
+}
+
 module.exports = {
   runId,
   createdRequestIds,
@@ -35,9 +45,13 @@ module.exports = {
   eventUpdateRequestIds,
   serviceRequestTypeIds,
   serviceRequestUpdateIds,
+  npsbRequestIds,
+  npsbUpdateRequestIds,
   uniqueServiceName,
   uniqueServiceCode,
   uniqueEventName,
   uniqueRequestTypeCode,
   uniqueRequestTypeName,
+  uniqueNpsbBankCode,
+  uniqueNpsbBankName,
 };

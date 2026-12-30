@@ -1,7 +1,7 @@
 # ADC Mehedi Playwright project
 
 Playwright end-to-end automation for the ADC Admin Panel Maker/Checker service-configuration,
-service-request-configuration, and event-master workflows.
+service-request-configuration, NPSB bank/wallet setup, and event-master workflows.
 
 ## 1. Project setup
 
@@ -22,8 +22,10 @@ tests/
 ├── helpers/pagination.helper.js
 ├── helpers/service-configuration.helper.js
 ├── helpers/service-request-configuration.helper.js
+├── helpers/npsb-bank-wallet-setup.helper.js
 ├── service-configuration.spec.js
 ├── service-request-configuration.spec.js
+├── npsb-bank-wallet-setup.spec.js
 └── event-master.spec.js
 ```
 
@@ -35,6 +37,8 @@ shared configuration flows.
 - `service-configuration.helper.js` handles creation and duplicate-code retries.
 - `service-request-configuration.helper.js` handles request type creation, duplicate-code retries,
   editing, and deactivation remarks.
+- `npsb-bank-wallet-setup.helper.js` handles participant creation, duplicate-code retries,
+  editing, and deactivation.
 - `event-configuration.helper.js` handles event creation, editing, and deactivation.
 - `configuration-workflow.helper.js` provides shared form and request workflows.
 - `event-master.spec.js` contains the complete Event Master workflow.
@@ -182,6 +186,53 @@ Banking Segment, Cut-off Applicable, and Global Status.
 4. Verify both update requests in Approval History.
 5. Log in as Maker and verify the edited request name and inactive status.
 
+### NPSB Bank & Wallet Setup: Maker creates three participants
+
+1. Log in as Maker and select the Maker role.
+2. Open NPSB Bank & Wallet Setup.
+3. Verify the page controls and pagination.
+4. Submit an empty form and verify required-field validation.
+5. Verify duplicate bank code validation.
+6. Fill the bank code, bank name, Bank institute type, NPSB bank network, and Active status.
+7. Submit the participant for approval.
+8. Repeat the creation flow three times.
+9. Open My Requests and verify the three new participant requests.
+
+### NPSB Bank & Wallet Setup: Checker approves and rejects creation requests
+
+1. Log in as Checker and select the Checker role.
+2. Open System & Configuration Approval.
+3. Open the three saved participant request IDs.
+4. Approve the first two requests.
+5. Reject the third request with remarks.
+6. Verify the decisions in Approval History.
+
+### NPSB Bank & Wallet Setup: Maker verifies and filters participants
+
+1. Log in as Maker.
+2. Open My Requests and verify two approved and one rejected participant request.
+3. Open the Participants tab.
+4. Search using the current test run ID and verify two approved participants.
+5. Filter by NPSB, Bank, and Active status.
+6. Verify both filtered participants match the selected filters.
+
+### NPSB Bank & Wallet Setup: Maker edits and deactivates participants
+
+1. Edit the first approved participant and change its bank name.
+2. Submit the edit request.
+3. Deactivate the second approved participant.
+4. Submit the deactivation request.
+5. Leave the rejected participant unchanged.
+6. Open My Requests and verify both update requests.
+
+### NPSB Bank & Wallet Setup: Checker approves update requests
+
+1. Log in as Checker.
+2. Open System & Configuration Approval.
+3. Approve both participant update requests.
+4. Verify both update requests in Approval History.
+5. Log in as Maker and verify the edited name and inactive status.
+
 ### Event Master: Maker creates three events
 
 1. Log in as Maker and select the Maker role.
@@ -241,6 +292,11 @@ test-results/service-request-checker-approval-history.png
 test-results/service-request-types-tab.png
 test-results/service-request-my-requests-tab.png
 test-results/service-request-filtered-results.png
+test-results/npsb-checker-pending-approval.png
+test-results/npsb-checker-approval-history.png
+test-results/npsb-participants-tab.png
+test-results/npsb-my-requests-tab.png
+test-results/npsb-filtered-results.png
 test-results/event-checker-pending-approval.png
 test-results/event-checker-approval-history.png
 test-results/event-tab.png

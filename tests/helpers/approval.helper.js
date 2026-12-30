@@ -3,7 +3,7 @@ const { expect } = require('@playwright/test');
 async function finishSentForApprovalDialog(page) {
   const dialog = page.getByRole('dialog', { name: /Sent for approval/i });
   await expect(dialog).toBeVisible();
-  const requestId = (await dialog.innerText()).match(/[A-Z]{3}-\d{4}-\d+/)?.[0];
+  const requestId = (await dialog.innerText()).match(/[A-Z]{3,5}-\d{4}-\d+/)?.[0];
   await dialog.getByRole('button', { name: 'Done' }).click();
   return requestId;
 }
