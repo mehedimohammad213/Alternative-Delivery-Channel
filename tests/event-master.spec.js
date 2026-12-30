@@ -174,4 +174,45 @@ test.describe('event master workflow', () => {
     await page.getByRole('tab', { name: 'My Requests' }).click();
     await page.screenshot({ path: 'test-results/event-my-requests-tab.png', fullPage: true });
   });
+
+  test('maker sees the Event Master page controls', async ({ page, auth }) => {
+    await auth.loginAs('maker');
+    await page.goto(eventConfigurationPath);
+
+    await expect(page.getByRole('heading', { name: 'Event' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Create New' })).toBeVisible();
+    await expect(page.getByRole('tab', { name: 'Events' })).toBeVisible();
+    await expect(page.getByRole('tab', { name: 'My Requests' })).toBeVisible();
+    await expect(page.getByRole('button', { name: /^Filters$/i })).toBeVisible();
+    await expect(page.getByRole('searchbox', { name: 'Search Event ID or Name' })).toBeVisible();
+  });
+
+  test('maker sees duplicate event name validation', async ({ page, auth }) => {
+    await auth.loginAs('maker');
+    await page.goto(eventConfigurationPath);
+    const existingName = await page.locator('tbody tr:visible').first().locator('td').nth(1).innerText();
+
+    await openCreateEvent(page);
+    await page.getByRole('textbox', { name: 'Event Name*' }).fill(existingName);
+    await page.getByRole('group', { name: 'Banking Channels' }).getByRole('button', { name: 'CNB' }).click();
+    await page.getByRole('group', { name: 'Banking Segments' }).getByRole('button', { name: 'Agent Banking' }).click();
+    await page.getByRole('radio', { name: 'Active', exact: true }).click();
+    await page.getByRole('button', { name: 'Submit for Approval' }).click();
+
+    await expect(page.getByText(/already exists|duplicate/i).first()).toBeVisible();
+    await page.getByRole('button', { name: 'Cancel' }).click();
+  });
+
+  test('maker can paginate events', async ({ page, auth }) => {
+    await auth.loginAs('maker');
+    await page.goto(eventConfigurationPath);
+    let pageCount = 0;
+    let rowCount = 0;
+    await visitAllPages(page, async (currentPage) => {
+      pageCount += 1;
+      rowCount += await currentPage.locator('tbody tr:visible').count();
+    });
+    expect(pageCount).toBeGreaterThan(0);
+    expect(rowCount).toBeGreaterThan(0);
+  });
 });

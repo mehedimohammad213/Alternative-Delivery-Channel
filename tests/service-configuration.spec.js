@@ -197,4 +197,83 @@ test.describe('service configuration workflow', () => {
     await page.getByRole('tab', { name: 'My Requests' }).click();
     await page.screenshot({ path: 'test-results/my-response-tab.png', fullPage: true });
   });
+
+  test('maker sees the Service Configuration page controls', async ({ page, auth }) => {
+    await auth.loginAs('maker');
+    await page.goto(serviceConfigurationPath);
+
+    await expect(page.getByRole('heading', { name: /Service Configuration/i })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Create New' })).toBeVisible();
+    await expect(page.getByRole('tab', { name: 'Services' })).toBeVisible();
+    await expect(page.getByRole('tab', { name: 'My Requests' })).toBeVisible();
+    await expect(page.getByRole('button', { name: /^Filters/ })).toBeVisible();
+    await expect(page.getByRole('searchbox', { name: 'Search code or name' })).toBeVisible();
+  });
+
+  test('maker sees duplicate service code validation', async ({ page, auth }) => {
+    await auth.loginAs('maker');
+    await page.goto(serviceConfigurationPath);
+    await page.getByRole('tab', { name: 'Services' }).click();
+    const existingServiceCell = await page.locator('tbody tr:visible').first().locator('td').nth(0).innerText();
+    const existingCode = existingServiceCell.match(/PW-[^\s]+/)?.[0];
+    expect(existingCode).toBeTruthy();
+
+    await openCreateServiceConfiguration(page);
+    await page.getByRole('textbox', { name: 'Service Code*' }).fill(existingCode);
+    await page.getByRole('textbox', { name: 'Service Name*' }).fill(`PW Duplicate Service ${runId}`);
+    await page.getByRole('button', { name: 'Agent Banking' }).click();
+    await page.getByRole('button', { name: 'Bank Asia Zen App' }).click();
+    await page.getByRole('button', { name: 'Submit for Approval' }).click();
+
+    await expect(page.getByText(/already exists|duplicate/i).first()).toBeVisible();
+    await page.getByRole('button', { name: 'Cancel' }).click();
+  });
+
+  test('maker can paginate services', async ({ page, auth }) => {
+    await auth.loginAs('maker');
+    await page.goto(serviceConfigurationPath);
+    let pageCount = 0;
+    let rowCount = 0;
+    await visitAllPages(page, async (currentPage) => {
+      pageCount += 1;
+      rowCount += await currentPage.locator('tbody tr:visible').count();
+    });
+    expect(pageCount).toBeGreaterThan(0);
+    expect(rowCount).toBeGreaterThan(0);
+  });
+
+  test('maker verifies service decisions and filters service data independently', async ({ page, auth }) => {
+    await auth.loginAs('maker');
+    await page.goto(serviceConfigurationPath);
+    await page.getByRole('tab', { name: 'My Requests' }).click();
+
+    const requestPattern = new RegExp(createdRequestIds.filter(Boolean).join('|'));
+    const requests = requestRows(page, requestPattern);
+    await expect(requests).toHaveCount(createdRequestIds.length);
+    await expect(requests.filter({ hasText: /approved/i })).toHaveCount(2);
+    await expect(requests.filter({ hasText: /rejected/i })).toHaveCount(1);
+
+    await page.getByRole('tab', { name: 'Services' }).click();
+    const search = page.getByRole('searchbox', { name: 'Search code or name' });
+    await search.fill(runId);
+    const services = requestRows(page, new RegExp(runId));
+    await expect(services).toHaveCount(2);
+    for (const row of await services.all()) {
+      await expect(row).toContainText(/Agent Banking/i);
+      await expect(row).toContainText(/Zen App/i);
+    }
+
+    await page.getByRole('button', { name: /^Filters(?: \d+)?$/i }).click();
+    await page.getByRole('combobox', { name: 'Banking Channel' }).selectOption({ label: 'Bank Asia Zen App' });
+    await page.getByRole('combobox', { name: 'Banking Segment' }).selectOption({ label: 'Agent Banking' });
+    await page.getByRole('combobox', { name: 'Cut-off Applicable' }).selectOption({ label: 'No' });
+    await page.getByRole('button', { name: /^Apply$/i }).click();
+    const filteredServices = requestRows(page, new RegExp(runId));
+    await expect(filteredServices).toHaveCount(2);
+    for (const row of await filteredServices.all()) {
+      await expect(row).toContainText(/Zen App/i);
+      await expect(row).toContainText(/Agent Banking/i);
+      await expect(row).toContainText(/No/i);
+    }
+  });
 });
