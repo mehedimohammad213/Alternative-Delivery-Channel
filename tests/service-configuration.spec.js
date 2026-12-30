@@ -96,8 +96,10 @@ test.describe('service configuration workflow', () => {
     const filteredServices = requestRows(page, new RegExp(runId));
     await expect(filteredServices).toHaveCount(2);
     await expect(filteredServices.first()).toContainText(runId);
-    await expect(filteredServices).toContainText(/Agent Banking/i);
-    await expect(filteredServices).toContainText(/Bank Asia Zen App/i);
+    for (const row of await filteredServices.all()) {
+      await expect(row).toContainText(/Agent Banking/i);
+      await expect(row).toContainText(/Zen App/i);
+    }
 
     await serviceSearch.fill(`PW Service Configuration ${runId} 1`);
     const searchedService = requestRows(page, new RegExp(`PW Service Configuration ${runId} 1`));
@@ -105,7 +107,7 @@ test.describe('service configuration workflow', () => {
     await expect(searchedService.first()).toContainText(/PW Service Configuration/i);
 
     await serviceSearch.fill('');
-    await page.getByRole('button', { name: /^Filters$/i }).click();
+    await page.getByRole('button', { name: /^Filters(?: \d+)?$/i }).click();
     await page.getByRole('combobox', { name: 'Banking Channel' }).selectOption({ label: 'Bank Asia Zen App' });
     await page.getByRole('combobox', { name: 'Banking Segment' }).selectOption({ label: 'Agent Banking' });
     await page.getByRole('combobox', { name: 'Cut-off Applicable' }).selectOption({ label: 'No' });
@@ -120,7 +122,7 @@ test.describe('service configuration workflow', () => {
     }
     await page.screenshot({ path: 'test-results/service-filtered-results.png', fullPage: true });
 
-    await page.getByRole('button', { name: /^Filters$/i }).click();
+    await page.getByRole('button', { name: /^Filters(?: \d+)?$/i }).click();
     await page.getByRole('combobox', { name: 'Global Status' }).selectOption({ label: 'Active' });
     await page.getByRole('button', { name: /^Apply$/i }).click();
     const activeServices = requestRows(page, new RegExp(runId));
@@ -129,7 +131,7 @@ test.describe('service configuration workflow', () => {
       await expect(row).toContainText(/Active/i);
     }
 
-    await page.getByRole('button', { name: /^Filters$/i }).click();
+    await page.getByRole('button', { name: /^Filters(?: \d+)?$/i }).click();
     await page.getByRole('button', { name: /^Reset$/i }).click();
     const filtersDialog = page.getByRole('dialog', { name: 'Filters' });
     if (await filtersDialog.isVisible().catch(() => false)) {
