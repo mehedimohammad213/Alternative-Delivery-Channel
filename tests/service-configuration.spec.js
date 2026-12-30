@@ -20,6 +20,7 @@ const {
   waitForApprovalQueue,
   waitForRequestToLeaveQueue,
 } = require('./helpers/approval.helper');
+const { visitAllPages } = require('./helpers/pagination.helper');
 
 test.describe.configure({ mode: 'serial' });
 
@@ -35,7 +36,12 @@ test.describe('service configuration workflow', () => {
     }
 
     await page.getByRole('tab', { name: 'My Requests' }).click();
-    await expect(page.getByText(new RegExp(runId)).first()).toBeVisible();
+    let matchedRequestCount = 0;
+    const myRequestPattern = new RegExp(runId);
+    await visitAllPages(page, async (currentPage) => {
+      matchedRequestCount += await requestRows(currentPage, myRequestPattern).count();
+    });
+    expect(matchedRequestCount).toBe(3);
 
     await auth.loginAs('checker');
     await page.goto('/approvals/approval-queues/system-configuration-approval');

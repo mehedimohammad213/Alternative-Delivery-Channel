@@ -1,0 +1,157 @@
+const { test, expect } = require('./fixtures/auth.fixture');
+const {
+  runId,
+  eventRequestIds,
+  eventUpdateRequestIds,
+  uniqueEventName,
+} = require('./data/test-data');
+const {
+  openCreateEvent,
+  submitAndCheckRequiredEventFields,
+  fillVisibleEventForm,
+  submitUniqueEvent,
+  editEventName,
+  deactivateEvent,
+  eventRows,
+  eventConfigurationPath,
+} = require('./helpers/event-configuration.helper');
+const {
+  confirmDecision,
+  rejectRequest,
+  waitForApprovalQueue,
+  waitForRequestToLeaveQueue,
+} = require('./helpers/approval.helper');
+const { visitAllPages } = require('./helpers/pagination.helper');
+
+test.describe.configure({ mode: 'serial' });
+
+test.describe('event master workflow', () => {
+  test('maker creates three events, checker approves two and rejects one', async ({ page, auth }) => {
+    await auth.loginAs('maker');
+
+    for (let i = 1; i <= 3; i += 1) {
+      await openCreateEvent(page);
+      await submitAndCheckRequiredEventFields(page);
+      await fillVisibleEventForm(page, uniqueEventName(i));
+      eventRequestIds.push(await submitUniqueEvent(page));
+    }
+
+    await page.getByRole('tab', { name: 'My Requests' }).click();
+    const requestPattern = new RegExp(eventRequestIds.filter(Boolean).join('|'));
+    let matchedRequestCount = 0;
+    await visitAllPages(page, async (currentPage) => {
+      matchedRequestCount += await eventRows(currentPage, requestPattern).count();
+    });
+    expect(matchedRequestCount).toBe(3);
+
+    await auth.loginAs('checker');
+    await page.goto('/approvals/approval-queues/system-configuration-approval');
+    const queueRows = eventRows(page, requestPattern);
+    await expect(queueRows).toHaveCount(3);
+
+    for (let i = 0; i < eventRequestIds.length; i += 1) {
+      await page.getByRole('row', { name: new RegExp(eventRequestIds[i]) }).click();
+      if (i === 2) {
+        const remarks = page.getByRole('textbox', { name: /Remarks.*reject/i });
+        await expect(remarks).toBeVisible();
+        await remarks.fill('Rejected by automated test');
+        await rejectRequest(page);
+      } else {
+        await page.getByRole('button', { name: /^Approve$/i }).click();
+        await confirmDecision(page);
+      }
+      await page.goto('/approvals/approval-queues/system-configuration-approval');
+      await waitForApprovalQueue(page);
+      await waitForRequestToLeaveQueue(page, eventRequestIds[i]);
+    }
+
+    await page.getByRole('tab', { name: /Approval History/i }).click();
+    const historySearch = page.getByRole('searchbox', { name: /Search by Request ID/i }).last();
+    for (let i = 0; i < 2; i += 1) {
+      await historySearch.fill(eventRequestIds[i]);
+      await expect(page.getByRole('row', { name: new RegExp(eventRequestIds[i]) })).toContainText(/Approved/i);
+    }
+  });
+
+  test('maker verifies event decisions and filters event data', async ({ page, auth }) => {
+    await auth.loginAs('maker');
+    await page.goto(eventConfigurationPath);
+
+    await page.getByRole('tab', { name: 'My Requests' }).click();
+    const requestPattern = new RegExp(eventRequestIds.filter(Boolean).join('|'));
+    const requests = eventRows(page, requestPattern);
+    await expect(requests).toHaveCount(3);
+    await expect(requests.filter({ hasText: /approved/i })).toHaveCount(2);
+    await expect(requests.filter({ hasText: /rejected/i })).toHaveCount(1);
+
+    await page.getByRole('tab', { name: 'Events' }).click();
+    const search = page.getByRole('searchbox', { name: 'Search Event ID or Name' });
+    await search.fill(runId);
+    const searchedEvents = eventRows(page, new RegExp(runId));
+    await expect(searchedEvents).toHaveCount(2);
+    await expect(searchedEvents.first()).toContainText(runId);
+
+    await search.fill('');
+    await page.getByRole('button', { name: /^Filters/ }).click();
+    await page.getByRole('combobox', { name: 'Banking Channel' }).selectOption({ label: 'CNB' });
+    await page.getByRole('combobox', { name: 'Banking Segment' }).selectOption({ label: 'Agent Banking' });
+    await page.getByRole('combobox', { name: 'Status' }).selectOption({ label: 'Active' });
+    await page.getByRole('button', { name: 'Apply' }).click();
+
+    const filteredEvents = eventRows(page, new RegExp(runId));
+    await expect(filteredEvents).toHaveCount(2);
+    for (let i = 0; i < 2; i += 1) {
+      await expect(filteredEvents.nth(i)).toContainText(/CNB/i);
+      await expect(filteredEvents.nth(i)).toContainText(/Agent Banking/i);
+      await expect(filteredEvents.nth(i)).toContainText(/Active/i);
+    }
+  });
+
+  test('maker edits one approved event and deactivates another', async ({ page, auth }) => {
+    await auth.loginAs('maker');
+    await page.goto(eventConfigurationPath);
+    await page.getByRole('tab', { name: 'Events' }).click();
+    const eventSearch = page.getByRole('searchbox', { name: 'Search Event ID or Name' });
+    await eventSearch.fill(runId);
+
+    const firstEvent = page.getByRole('row', { name: new RegExp(uniqueEventName(1)) });
+    await expect(firstEvent).toBeVisible();
+    await firstEvent.click();
+    await page.getByRole('button', { name: /^Edit$/i }).click();
+    eventUpdateRequestIds.push(await editEventName(page, 'Edited'));
+
+    await page.getByRole('tab', { name: 'Events' }).click();
+    await eventSearch.fill(runId);
+    const secondEvent = page.getByRole('row', { name: new RegExp(uniqueEventName(2)) });
+    await expect(secondEvent).toBeVisible();
+    await secondEvent.click();
+    eventUpdateRequestIds.push(await deactivateEvent(page));
+  });
+
+  test('checker approves event updates and maker captures event tabs', async ({ page, auth }) => {
+    await auth.loginAs('checker');
+    await page.goto('/approvals/approval-queues/system-configuration-approval');
+    const updatePattern = new RegExp(eventUpdateRequestIds.filter(Boolean).join('|'));
+    const updates = eventRows(page, updatePattern);
+    await expect(updates).toHaveCount(2);
+    await page.screenshot({ path: 'test-results/event-checker-pending-approval.png', fullPage: true });
+
+    for (let i = 0; i < 2; i += 1) {
+      await updates.nth(0).click();
+      await page.getByRole('button', { name: /approve/i }).click();
+      await confirmDecision(page);
+      await page.goto('/approvals/approval-queues/system-configuration-approval');
+      await waitForApprovalQueue(page);
+    }
+
+    await page.getByRole('tab', { name: /Approval History/i }).click();
+    await expect(page.getByText(/approved/i).first()).toBeVisible();
+    await page.screenshot({ path: 'test-results/event-checker-approval-history.png', fullPage: true });
+
+    await auth.loginAs('maker');
+    await page.goto(eventConfigurationPath);
+    await page.screenshot({ path: 'test-results/event-tab.png', fullPage: true });
+    await page.getByRole('tab', { name: 'My Requests' }).click();
+    await page.screenshot({ path: 'test-results/event-my-requests-tab.png', fullPage: true });
+  });
+});
