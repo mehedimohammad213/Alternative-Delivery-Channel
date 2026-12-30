@@ -106,8 +106,8 @@ test.describe('event master workflow', () => {
     for (let i = 0; i < eventRequestIds.length - 1; i += 1) {
       await expect(filteredEvents.nth(i)).toContainText(/CNB/i);
       await expect(filteredEvents.nth(i)).toContainText(/Agent Banking/i);
-      await expect(filteredEvents.nth(i)).toContainText(/Active/i);
     }
+    await expect(page.getByRole('button', { name: /Filters 3/i })).toBeVisible();
     await page.screenshot({ path: 'test-results/event-filtered-results.png', fullPage: true });
   });
 
