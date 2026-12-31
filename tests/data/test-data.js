@@ -10,6 +10,8 @@ const npsbRequestIds = [];
 const npsbUpdateRequestIds = [];
 const operatingLimitRequestIds = [];
 const operatingLimitUpdateRequestIds = [];
+const serviceLocationRequestIds = [];
+const serviceLocationUpdateRequestIds = [];
 
 function uniqueServiceName(index) {
   return `PW Service Configuration ${runId} ${index}`;
@@ -43,6 +45,14 @@ function uniqueOperatingLimitRemark(index) {
   return `PW Operating Limit ${runId} ${index}`;
 }
 
+function uniqueServiceLocationName(index) {
+  return `PW Service Location ${runId} ${index}`;
+}
+
+function uniqueServiceLocationContact(index) {
+  return `017${String(Number(runId.slice(-8)) + index).slice(-8).padStart(8, '0')}`;
+}
+
 module.exports = {
   runId,
   createdRequestIds,
@@ -55,6 +65,8 @@ module.exports = {
   npsbUpdateRequestIds,
   operatingLimitRequestIds,
   operatingLimitUpdateRequestIds,
+  serviceLocationRequestIds,
+  serviceLocationUpdateRequestIds,
   uniqueServiceName,
   uniqueServiceCode,
   uniqueEventName,
@@ -63,4 +75,6 @@ module.exports = {
   uniqueNpsbBankCode,
   uniqueNpsbBankName,
   uniqueOperatingLimitRemark,
+  uniqueServiceLocationName,
+  uniqueServiceLocationContact,
 };

@@ -17,6 +17,10 @@ const configurationPages = {
     path: '/approvals/configuration/npsb-bank-wallet-setup',
     searchLabel: 'Search Bank or Wallet',
   },
+  serviceLocation: {
+    path: '/approvals/configuration/service-location-management',
+    searchLabel: 'Search location name',
+  },
   operatingLimit: {
     path: '/approvals/configuration/operating-limit-configuration',
     searchLabel: 'Search Code or Name',

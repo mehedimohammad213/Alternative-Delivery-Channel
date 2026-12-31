@@ -1,8 +1,8 @@
 # ADC Mehedi Playwright project
 
-Playwright end-to-end automation for the ADC Admin Panel Maker/Checker service-configuration,
-service-request-configuration, operating-limit-configuration, NPSB bank/wallet setup, and
-event-master workflows.
+Playwright end-to-end automation for the ADC Admin Panel Maker/Checker service-location-management,
+service-configuration, service-request-configuration, operating-limit-configuration, NPSB
+bank/wallet setup, and event-master workflows.
 
 ## 1. Project setup
 
@@ -23,9 +23,11 @@ tests/
 ├── helpers/pagination.helper.js
 ├── helpers/service-configuration.helper.js
 ├── helpers/service-request-configuration.helper.js
+├── helpers/service-location-management.helper.js
 ├── helpers/npsb-bank-wallet-setup.helper.js
 ├── service-configuration.spec.js
 ├── service-request-configuration.spec.js
+├── service-location-management.spec.js
 ├── npsb-bank-wallet-setup.spec.js
 └── event-master.spec.js
 ```
@@ -40,6 +42,8 @@ shared configuration flows.
   editing, and deactivation remarks.
 - `npsb-bank-wallet-setup.helper.js` handles participant creation, duplicate-code retries,
   editing, and deactivation.
+- `service-location-management.helper.js` handles location creation, required-field validation,
+  duplicate branch-code validation, editing, and deactivation.
 - `operating-limit-configuration.helper.js` handles operating-limit creation, duplicate handling,
   editing, and deactivation.
 - `operating-limit-configuration.spec.js` follows the Event Master seven-test structure: creation
@@ -49,12 +53,12 @@ shared configuration flows.
 - `configuration-workflow.helper.js` provides shared form and request workflows.
 - `event-master.spec.js` contains the complete Event Master workflow.
 - `approval.helper.js` handles approval, rejection, confirmation, and queue waits.
-- `pagination.helper.js` supports dedicated tests across all 14 pages.
+- `pagination.helper.js` supports dedicated tests across all configuration pages.
 - `test-data.js` generates unique run data and stores request IDs.
 
 The tests run serially because later workflows use requests created by earlier workflows.
 
-All five configuration specs use the same seven-test order:
+All six configuration specs use the same seven-test order:
 
 1. Maker creates three records; Checker approves two and rejects one.
 2. Maker verifies decisions and applies search/filter checks.

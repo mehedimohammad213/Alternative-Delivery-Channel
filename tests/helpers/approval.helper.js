@@ -30,7 +30,7 @@ async function waitForApprovalQueue(page) {
 }
 
 async function waitForApprovalRequest(page, requestId) {
-  for (let pageIndex = 0; pageIndex < 20; pageIndex += 1) {
+  for (let pageIndex = 0; pageIndex < 50; pageIndex += 1) {
     const requestRow = page.getByRole('row').filter({ hasText: requestId }).first();
     if (await requestRow.count() && await requestRow.isVisible()) return;
 
