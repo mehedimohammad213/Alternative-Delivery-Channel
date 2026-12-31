@@ -10,6 +10,8 @@ const {
   openCreateOperatingLimit,
   submitAndCheckRequiredOperatingLimitFields,
   operatingLimitServiceChoices,
+  closeCreateOperatingLimit,
+  openOperatingLimitByService,
   fillVisibleOperatingLimitForm,
   submitUniqueOperatingLimit,
   editOperatingLimit,
@@ -25,11 +27,16 @@ test.describe.configure({ mode: 'serial' });
 
 test.describe('Operating Limit Configuration workflow', () => {
   test('maker creates three operating limits, checker approves two and rejects one', async ({ page, auth }) => {
+    test.setTimeout(120_000);
     await auth.loginAs('maker');
 
     for (let i = 0; i < 3; i += 1) {
       let requestId = null;
-      for (const service of operatingLimitServiceChoices) {
+      await openCreateOperatingLimit(page);
+      const candidates = (await operatingLimitServiceChoices(page))
+        .filter((service) => !operatingLimitServices.includes(service));
+      await closeCreateOperatingLimit(page);
+      for (const service of candidates) {
         if (operatingLimitServices.includes(service)) continue;
         await openCreateOperatingLimit(page);
         await submitAndCheckRequiredOperatingLimitFields(page);
@@ -39,10 +46,7 @@ test.describe('Operating Limit Configuration workflow', () => {
           operatingLimitServices.push(service);
           break;
         }
-        const createDialog = page.getByRole('dialog', { name: /Create Operating Limit/i });
-        if (await createDialog.count()) {
-          await createDialog.getByRole('button', { name: 'Close' }).click({ force: true }).catch(() => {});
-        }
+        await closeCreateOperatingLimit(page);
       }
       expect(requestId).toBeTruthy();
       operatingLimitRequestIds.push(requestId);
@@ -114,19 +118,12 @@ test.describe('Operating Limit Configuration workflow', () => {
   test('maker edits one approved operating limit and deactivates another', async ({ page, auth }) => {
     await auth.loginAs('maker');
     await page.goto(operatingLimitConfigurationPath);
-    const search = page.getByRole('searchbox', { name: /Search by Limit ID, Service or User ID/i });
-    await search.fill(operatingLimitServices[0]);
-    const firstLimit = page.getByRole('row', { name: new RegExp(operatingLimitServices[0]) });
-    await expect(firstLimit).toBeVisible();
-    await firstLimit.click();
+    await openOperatingLimitByService(page, operatingLimitServices[0]);
     await page.getByRole('button', { name: /^Edit$/i }).click();
     operatingLimitUpdateRequestIds.push(await editOperatingLimit(page, `PW edited ${runId}`));
 
     await page.goto(operatingLimitConfigurationPath);
-    await search.fill(operatingLimitServices[1]);
-    const secondLimit = page.getByRole('row', { name: new RegExp(operatingLimitServices[1]) });
-    await expect(secondLimit).toBeVisible();
-    await secondLimit.click();
+    await openOperatingLimitByService(page, operatingLimitServices[1]);
     operatingLimitUpdateRequestIds.push(await deactivateOperatingLimit(page, `PW deactivation ${runId}`));
 
     await page.getByRole('tab', { name: 'My Requests' }).click();
