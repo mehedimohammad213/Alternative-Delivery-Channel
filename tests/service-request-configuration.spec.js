@@ -25,40 +25,7 @@ const { visitAllPages } = require('./helpers/pagination.helper');
 
 test.describe.configure({ mode: 'serial' });
 
-test.describe('service request configuration workflow', () => {
-  test('maker sees the Service Request Configuration page controls', async ({ page, auth }) => {
-    await auth.loginAs('maker');
-    await page.goto(serviceRequestConfigurationPath);
-
-    await expect(page.getByRole('heading', { name: 'Service Request Configuration' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Create New' })).toBeVisible();
-    await expect(page.getByRole('tab', { name: 'Request Types' })).toBeVisible();
-    await expect(page.getByRole('tab', { name: 'My Requests' })).toBeVisible();
-    await expect(page.getByRole('button', { name: /^Filters$/i })).toBeVisible();
-    await expect(page.getByRole('searchbox', { name: 'Search Code or Name' })).toBeVisible();
-  });
-
-  test('maker sees duplicate request type code validation', async ({ page, auth }) => {
-    await auth.loginAs('maker');
-    await openCreateServiceRequest(page);
-    await fillVisibleServiceRequestForm(page, 'SR-CHQBK', uniqueRequestTypeName(99));
-    await page.getByRole('button', { name: 'Submit for Approval' }).click();
-    await expect(page.getByText(/already exists|duplicate/i).first()).toBeVisible();
-    await page.getByRole('button', { name: 'Cancel' }).click();
-  });
-
-  test('maker can paginate request types', async ({ page, auth }) => {
-    await auth.loginAs('maker');
-    await page.goto(serviceRequestConfigurationPath);
-    let pageCount = 0;
-    let rowCount = 0;
-    await visitAllPages(page, async (currentPage) => {
-      pageCount += 1;
-      rowCount += await currentPage.locator('tbody tr:visible').count();
-    });
-    expect(pageCount).toBeGreaterThan(0);
-    expect(rowCount).toBeGreaterThan(0);
-  });
+test.describe('Service Request Configuration workflow', () => {
 
   test('maker creates three request types, checker approves two and rejects one', async ({ page, auth }) => {
     await auth.loginAs('maker');
@@ -228,5 +195,38 @@ test.describe('service request configuration workflow', () => {
     await page.getByRole('searchbox', { name: 'Search Code or Name' }).fill(runId);
     await expect(page.getByRole('row', { name: new RegExp(uniqueRequestTypeName(1)) })).toContainText(/Edited/i);
     await expect(page.getByRole('row', { name: new RegExp(uniqueRequestTypeCode(2)) })).toContainText(/Inactive/i);
+  });
+
+  test('maker sees the Service Request Configuration page controls', async ({ page, auth }) => {
+    await auth.loginAs('maker');
+    await page.goto(serviceRequestConfigurationPath);
+    await expect(page.getByRole('heading', { name: 'Service Request Configuration' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Create New' })).toBeVisible();
+    await expect(page.getByRole('tab', { name: 'Request Types' })).toBeVisible();
+    await expect(page.getByRole('tab', { name: 'My Requests' })).toBeVisible();
+    await expect(page.getByRole('button', { name: /^Filters$/i })).toBeVisible();
+    await expect(page.getByRole('searchbox', { name: 'Search Code or Name' })).toBeVisible();
+  });
+
+  test('maker sees duplicate request type code validation', async ({ page, auth }) => {
+    await auth.loginAs('maker');
+    await openCreateServiceRequest(page);
+    await fillVisibleServiceRequestForm(page, 'SR-CHQBK', uniqueRequestTypeName(99));
+    await page.getByRole('button', { name: 'Submit for Approval' }).click();
+    await expect(page.getByText(/already exists|duplicate/i).first()).toBeVisible();
+    await page.getByRole('button', { name: 'Cancel' }).click();
+  });
+
+  test('maker can paginate request types', async ({ page, auth }) => {
+    await auth.loginAs('maker');
+    await page.goto(serviceRequestConfigurationPath);
+    let pageCount = 0;
+    let rowCount = 0;
+    await visitAllPages(page, async (currentPage) => {
+      pageCount += 1;
+      rowCount += await currentPage.locator('tbody tr:visible').count();
+    });
+    expect(pageCount).toBeGreaterThan(0);
+    expect(rowCount).toBeGreaterThan(0);
   });
 });

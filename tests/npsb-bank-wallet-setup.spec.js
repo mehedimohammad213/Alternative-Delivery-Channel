@@ -22,44 +22,6 @@ const { visitAllPages } = require('./helpers/pagination.helper');
 test.describe.configure({ mode: 'serial' });
 
 test.describe('NPSB Bank & Wallet Setup workflow', () => {
-  test('maker sees the NPSB Bank & Wallet Setup page controls', async ({ page, auth }) => {
-    await auth.loginAs('maker');
-    await page.goto(npsbBankWalletPath);
-
-    await expect(page.getByRole('heading', { name: 'NPSB Bank & Wallet Setup' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Create New' })).toBeVisible();
-    await expect(page.getByRole('tab', { name: 'Participants' })).toBeVisible();
-    await expect(page.getByRole('tab', { name: 'My Requests' })).toBeVisible();
-    await expect(page.getByRole('button', { name: /^Filters$/i })).toBeVisible();
-    await expect(page.getByRole('searchbox', { name: 'Search Bank Code or Name' })).toBeVisible();
-  });
-
-  test('maker sees duplicate bank code validation', async ({ page, auth }) => {
-    await auth.loginAs('maker');
-    await page.goto(npsbBankWalletPath);
-    const existingCode = await page.locator('tbody tr:visible').first().locator('td').nth(0).innerText();
-
-    await openCreateNpsbParticipant(page);
-    await fillVisibleNpsbForm(page, existingCode, `PW Duplicate NPSB ${runId}`);
-    await page.getByRole('button', { name: 'Submit for Approval' }).click();
-
-    await expect(page.getByText(/already exists|duplicate/i).first()).toBeVisible();
-    await page.getByRole('dialog', { name: /Create NPSB Bank \/ Wallet/i }).getByRole('button', { name: 'Cancel' }).click();
-  });
-
-  test('maker can paginate NPSB participants', async ({ page, auth }) => {
-    await auth.loginAs('maker');
-    await page.goto(npsbBankWalletPath);
-    await expect(page.locator('tbody tr:visible').first()).toBeVisible();
-    let pageCount = 0;
-    let rowCount = 0;
-    await visitAllPages(page, async (currentPage) => {
-      pageCount += 1;
-      rowCount += await currentPage.locator('tbody tr:visible').count();
-    });
-    expect(pageCount).toBeGreaterThan(0);
-    expect(rowCount).toBeGreaterThan(0);
-  });
 
   test('maker creates three participants, checker approves two and rejects one', async ({ page, auth }) => {
     await auth.loginAs('maker');
@@ -218,5 +180,41 @@ test.describe('NPSB Bank & Wallet Setup workflow', () => {
     await page.getByRole('searchbox', { name: 'Search Bank Code or Name' }).fill(runId);
     await expect(page.getByRole('row', { name: new RegExp(uniqueNpsbBankName(1)) })).toContainText(/Edited/i);
     await expect(page.getByRole('row', { name: new RegExp(uniqueNpsbBankCode(2)) })).toContainText(/Inactive/i);
+  });
+
+  test('maker sees the NPSB Bank & Wallet Setup page controls', async ({ page, auth }) => {
+    await auth.loginAs('maker');
+    await page.goto(npsbBankWalletPath);
+    await expect(page.getByRole('heading', { name: 'NPSB Bank & Wallet Setup' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Create New' })).toBeVisible();
+    await expect(page.getByRole('tab', { name: 'Participants' })).toBeVisible();
+    await expect(page.getByRole('tab', { name: 'My Requests' })).toBeVisible();
+    await expect(page.getByRole('button', { name: /^Filters$/i })).toBeVisible();
+    await expect(page.getByRole('searchbox', { name: 'Search Bank Code or Name' })).toBeVisible();
+  });
+
+  test('maker sees duplicate bank code validation', async ({ page, auth }) => {
+    await auth.loginAs('maker');
+    await page.goto(npsbBankWalletPath);
+    const existingCode = await page.locator('tbody tr:visible').first().locator('td').nth(0).innerText();
+    await openCreateNpsbParticipant(page);
+    await fillVisibleNpsbForm(page, existingCode, `PW Duplicate NPSB ${runId}`);
+    await page.getByRole('button', { name: 'Submit for Approval' }).click();
+    await expect(page.getByText(/already exists|duplicate/i).first()).toBeVisible();
+    await page.getByRole('dialog', { name: /Create NPSB Bank \/ Wallet/i }).getByRole('button', { name: 'Cancel' }).click();
+  });
+
+  test('maker can paginate NPSB participants', async ({ page, auth }) => {
+    await auth.loginAs('maker');
+    await page.goto(npsbBankWalletPath);
+    await expect(page.locator('tbody tr:visible').first()).toBeVisible();
+    let pageCount = 0;
+    let rowCount = 0;
+    await visitAllPages(page, async (currentPage) => {
+      pageCount += 1;
+      rowCount += await currentPage.locator('tbody tr:visible').count();
+    });
+    expect(pageCount).toBeGreaterThan(0);
+    expect(rowCount).toBeGreaterThan(0);
   });
 });

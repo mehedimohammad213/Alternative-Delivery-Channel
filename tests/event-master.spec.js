@@ -24,7 +24,7 @@ const { visitAllPages } = require('./helpers/pagination.helper');
 
 test.describe.configure({ mode: 'serial' });
 
-test.describe('event master workflow', () => {
+test.describe('Event Master workflow', () => {
   test('maker creates three events, checker approves two and rejects one', async ({ page, auth }) => {
     await auth.loginAs('maker');
 

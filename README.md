@@ -1,7 +1,8 @@
 # ADC Mehedi Playwright project
 
 Playwright end-to-end automation for the ADC Admin Panel Maker/Checker service-configuration,
-service-request-configuration, NPSB bank/wallet setup, and event-master workflows.
+service-request-configuration, operating-limit-configuration, NPSB bank/wallet setup, and
+event-master workflows.
 
 ## 1. Project setup
 
@@ -39,6 +40,11 @@ shared configuration flows.
   editing, and deactivation remarks.
 - `npsb-bank-wallet-setup.helper.js` handles participant creation, duplicate-code retries,
   editing, and deactivation.
+- `operating-limit-configuration.helper.js` handles operating-limit creation, duplicate handling,
+  editing, and deactivation.
+- `operating-limit-configuration.spec.js` follows the Event Master seven-test structure: creation
+  approvals/rejection, decision verification/search, edit/deactivation, update approval, page
+  controls, duplicate validation, and pagination.
 - `event-configuration.helper.js` handles event creation, editing, and deactivation.
 - `configuration-workflow.helper.js` provides shared form and request workflows.
 - `event-master.spec.js` contains the complete Event Master workflow.
@@ -47,6 +53,16 @@ shared configuration flows.
 - `test-data.js` generates unique run data and stores request IDs.
 
 The tests run serially because later workflows use requests created by earlier workflows.
+
+All five configuration specs use the same seven-test order:
+
+1. Maker creates three records; Checker approves two and rejects one.
+2. Maker verifies decisions and applies search/filter checks.
+3. Maker edits one approved record and deactivates another.
+4. Checker approves both update requests and Maker captures both tabs.
+5. Maker verifies page controls.
+6. Maker verifies duplicate-value validation.
+7. Maker verifies pagination.
 
 ## 3. Environment configuration
 

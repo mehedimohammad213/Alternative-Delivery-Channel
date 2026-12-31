@@ -8,6 +8,8 @@ const serviceRequestTypeIds = [];
 const serviceRequestUpdateIds = [];
 const npsbRequestIds = [];
 const npsbUpdateRequestIds = [];
+const operatingLimitRequestIds = [];
+const operatingLimitUpdateRequestIds = [];
 
 function uniqueServiceName(index) {
   return `PW Service Configuration ${runId} ${index}`;
@@ -37,6 +39,10 @@ function uniqueNpsbBankName(index) {
   return `PW NPSB Participant ${runId} ${index}`;
 }
 
+function uniqueOperatingLimitRemark(index) {
+  return `PW Operating Limit ${runId} ${index}`;
+}
+
 module.exports = {
   runId,
   createdRequestIds,
@@ -47,6 +53,8 @@ module.exports = {
   serviceRequestUpdateIds,
   npsbRequestIds,
   npsbUpdateRequestIds,
+  operatingLimitRequestIds,
+  operatingLimitUpdateRequestIds,
   uniqueServiceName,
   uniqueServiceCode,
   uniqueEventName,
@@ -54,4 +62,5 @@ module.exports = {
   uniqueRequestTypeName,
   uniqueNpsbBankCode,
   uniqueNpsbBankName,
+  uniqueOperatingLimitRemark,
 };

@@ -23,8 +23,8 @@ const { visitAllPages } = require('./helpers/pagination.helper');
 
 test.describe.configure({ mode: 'serial' });
 
-test.describe('service configuration workflow', () => {
-  test('maker creates three requests, checker approves two and rejects one', async ({ page, auth }) => {
+test.describe('Service Configuration workflow', () => {
+  test('maker creates three services, checker approves two and rejects one', async ({ page, auth }) => {
     await auth.loginAs('maker');
 
     for (let i = 1; i <= 3; i += 1) {
@@ -76,7 +76,42 @@ test.describe('service configuration workflow', () => {
     await expect(page.getByRole('row', { name: new RegExp(createdRequestIds[2]) })).toContainText(/Rejected/i);
   });
 
-  test('maker views decisions, edits one approved request, and deactivates another', async ({ page, auth }) => {
+  test('maker verifies service decisions and filters service data independently', async ({ page, auth }) => {
+    await auth.loginAs('maker');
+    await page.goto(serviceConfigurationPath);
+    await page.getByRole('tab', { name: 'My Requests' }).click();
+
+    const requestPattern = new RegExp(createdRequestIds.filter(Boolean).join('|'));
+    const requests = requestRows(page, requestPattern);
+    await expect(requests).toHaveCount(createdRequestIds.length);
+    await expect(requests.filter({ hasText: /approved/i })).toHaveCount(2);
+    await expect(requests.filter({ hasText: /rejected/i })).toHaveCount(1);
+
+    await page.getByRole('tab', { name: 'Services' }).click();
+    const search = page.getByRole('searchbox', { name: 'Search code or name' });
+    await search.fill(runId);
+    const services = requestRows(page, new RegExp(runId));
+    await expect(services).toHaveCount(2);
+    for (const row of await services.all()) {
+      await expect(row).toContainText(/Agent Banking/i);
+      await expect(row).toContainText(/Zen App/i);
+    }
+
+    await page.getByRole('button', { name: /^Filters(?: \d+)?$/i }).click();
+    await page.getByRole('combobox', { name: 'Banking Channel' }).selectOption({ label: 'Bank Asia Zen App' });
+    await page.getByRole('combobox', { name: 'Banking Segment' }).selectOption({ label: 'Agent Banking' });
+    await page.getByRole('combobox', { name: 'Cut-off Applicable' }).selectOption({ label: 'No' });
+    await page.getByRole('button', { name: /^Apply$/i }).click();
+    const filteredServices = requestRows(page, new RegExp(runId));
+    await expect(filteredServices).toHaveCount(2);
+    for (const row of await filteredServices.all()) {
+      await expect(row).toContainText(/Zen App/i);
+      await expect(row).toContainText(/Agent Banking/i);
+      await expect(row).toContainText(/No/i);
+    }
+  });
+
+  test('maker edits one approved service and deactivates another', async ({ page, auth }) => {
     await auth.loginAs('maker');
     await page.goto(serviceConfigurationPath);
     await page.getByRole('tab', { name: 'My Requests' }).click();
@@ -168,7 +203,7 @@ test.describe('service configuration workflow', () => {
     expect(matchedUpdateRequestIds.size).toBe(updateRequestIds.length);
   });
 
-  test('checker approves both update requests and maker captures both service tabs', async ({ page, auth }) => {
+  test('checker approves service updates and maker captures both service tabs', async ({ page, auth }) => {
     await auth.loginAs('checker');
     await page.goto('/approvals/approval-queues/system-configuration-approval');
     const updatePattern = new RegExp(updateRequestIds.filter(Boolean).join('|'));
@@ -242,38 +277,4 @@ test.describe('service configuration workflow', () => {
     expect(rowCount).toBeGreaterThan(0);
   });
 
-  test('maker verifies service decisions and filters service data independently', async ({ page, auth }) => {
-    await auth.loginAs('maker');
-    await page.goto(serviceConfigurationPath);
-    await page.getByRole('tab', { name: 'My Requests' }).click();
-
-    const requestPattern = new RegExp(createdRequestIds.filter(Boolean).join('|'));
-    const requests = requestRows(page, requestPattern);
-    await expect(requests).toHaveCount(createdRequestIds.length);
-    await expect(requests.filter({ hasText: /approved/i })).toHaveCount(2);
-    await expect(requests.filter({ hasText: /rejected/i })).toHaveCount(1);
-
-    await page.getByRole('tab', { name: 'Services' }).click();
-    const search = page.getByRole('searchbox', { name: 'Search code or name' });
-    await search.fill(runId);
-    const services = requestRows(page, new RegExp(runId));
-    await expect(services).toHaveCount(2);
-    for (const row of await services.all()) {
-      await expect(row).toContainText(/Agent Banking/i);
-      await expect(row).toContainText(/Zen App/i);
-    }
-
-    await page.getByRole('button', { name: /^Filters(?: \d+)?$/i }).click();
-    await page.getByRole('combobox', { name: 'Banking Channel' }).selectOption({ label: 'Bank Asia Zen App' });
-    await page.getByRole('combobox', { name: 'Banking Segment' }).selectOption({ label: 'Agent Banking' });
-    await page.getByRole('combobox', { name: 'Cut-off Applicable' }).selectOption({ label: 'No' });
-    await page.getByRole('button', { name: /^Apply$/i }).click();
-    const filteredServices = requestRows(page, new RegExp(runId));
-    await expect(filteredServices).toHaveCount(2);
-    for (const row of await filteredServices.all()) {
-      await expect(row).toContainText(/Zen App/i);
-      await expect(row).toContainText(/Agent Banking/i);
-      await expect(row).toContainText(/No/i);
-    }
-  });
 });
