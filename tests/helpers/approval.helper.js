@@ -30,9 +30,18 @@ async function waitForApprovalQueue(page) {
 }
 
 async function waitForApprovalRequest(page, requestId) {
-  await expect(
-    page.getByRole('row').filter({ hasText: requestId }).first()
-  ).toBeVisible({ timeout: 15_000 });
+  for (let pageIndex = 0; pageIndex < 20; pageIndex += 1) {
+    const requestRow = page.getByRole('row').filter({ hasText: requestId }).first();
+    if (await requestRow.count() && await requestRow.isVisible()) return;
+
+    const next = page.getByRole('button', { name: 'Next page' });
+    if (!(await next.count()) || await next.isDisabled()) break;
+    await next.click();
+    await page.waitForTimeout(300);
+  }
+
+  await expect(page.getByRole('row').filter({ hasText: requestId }).first())
+    .toBeVisible({ timeout: 15_000 });
 }
 
 async function waitForRequestToLeaveQueue(page, requestId) {

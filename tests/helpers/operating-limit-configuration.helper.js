@@ -1,3 +1,4 @@
+const { expect } = require('@playwright/test');
 const { configurationPages } = require('../data/configuration-pages');
 const { finishSentForApprovalDialog } = require('./approval.helper');
 const { openCreatePage, submitAndCheckRequired, configurationRows } = require('./configuration-workflow.helper');
@@ -19,15 +20,16 @@ async function submitAndCheckRequiredOperatingLimitFields(page) {
   await submitAndCheckRequired(page, /required|must be selected|please select/i);
 }
 
-async function clickFirstEnabledButton(locator) {
+async function clickFirstEnabledButton(locator, preferredIndex = 0) {
+  const enabledButtons = [];
   for (let index = 0; index < await locator.count(); index += 1) {
     const button = locator.nth(index);
     if (await button.isEnabled()) {
-      await button.click();
-      return;
+      enabledButtons.push(button);
     }
   }
-  throw new Error('No approved operating-limit channel or segment is available');
+  if (!enabledButtons.length) throw new Error('No approved operating-limit channel or segment is available');
+  await enabledButtons[preferredIndex % enabledButtons.length].click();
 }
 
 async function fillVisibleOperatingLimitForm(page, index, remark, serviceOverride) {
@@ -35,12 +37,10 @@ async function fillVisibleOperatingLimitForm(page, index, remark, serviceOverrid
   await dialog.getByRole('radio', { name: 'Global Limit', exact: true }).click();
   const service = serviceOverride || serviceChoices[index % serviceChoices.length];
   await dialog.getByRole('combobox').nth(0).selectOption({ label: service });
-
   const channelButtons = dialog.getByRole('button').filter({ hasText: /Retail IB|NBFI|Bank Asia Zen App|CNB|Corporate Mobile App/ });
   const segmentButtons = dialog.getByRole('button').filter({ hasText: /Agent Banking|Conventional Banking|Offshore Banking|Islamic Banking/ });
-  await clickFirstEnabledButton(channelButtons);
-  await clickFirstEnabledButton(segmentButtons);
-
+  await clickFirstEnabledButton(channelButtons, index + 1);
+  await clickFirstEnabledButton(segmentButtons, index + 1);
   await dialog.getByRole('combobox').nth(1).selectOption({ label: index % 2 ? 'Monthly' : 'Daily' });
   await dialog.getByRole('textbox', { name: /Number of Transactions/i }).fill(String(index + 1));
   await dialog.getByRole('textbox', { name: /Minimum Amount/i }).fill('100');
@@ -51,17 +51,15 @@ async function fillVisibleOperatingLimitForm(page, index, remark, serviceOverrid
 }
 
 async function submitUniqueOperatingLimit(page, index, remark) {
-  for (let attempt = 0; attempt < serviceChoices.length; attempt += 1) {
-    const dialog = page.getByRole('dialog', { name: /Create Operating Limit/i });
-    await dialog.getByRole('button', { name: 'Submit for Approval' }).click();
-    const duplicateMessage = page.getByText(/already exists|duplicate|pending request/i).first();
-    if (await duplicateMessage.isVisible().catch(() => false)) {
-      await fillVisibleOperatingLimitForm(page, index + attempt + 1, `${remark} retry ${attempt + 1}`);
-      continue;
-    }
-    return finishSentForApprovalDialog(page);
+  const dialog = page.getByRole('dialog', { name: /Create Operating Limit/i });
+  await dialog.getByRole('button', { name: 'Submit for Approval' }).click();
+  const sentDialog = page.getByRole('dialog', { name: /Sent for approval/i });
+  try {
+    await expect(sentDialog).toBeVisible({ timeout: 5_000 });
+  } catch (error) {
+    return null;
   }
-  throw new Error('Could not create a unique operating limit with the available service choices');
+  return finishSentForApprovalDialog(page);
 }
 
 async function editOperatingLimit(page, suffix) {
@@ -89,6 +87,7 @@ module.exports = {
   operatingLimitConfigurationPath,
   openCreateOperatingLimit,
   submitAndCheckRequiredOperatingLimitFields,
+  operatingLimitServiceChoices: serviceChoices,
   fillVisibleOperatingLimitForm,
   submitUniqueOperatingLimit,
   editOperatingLimit,

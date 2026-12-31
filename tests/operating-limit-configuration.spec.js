@@ -9,6 +9,7 @@ const {
   operatingLimitConfigurationPath,
   openCreateOperatingLimit,
   submitAndCheckRequiredOperatingLimitFields,
+  operatingLimitServiceChoices,
   fillVisibleOperatingLimitForm,
   submitUniqueOperatingLimit,
   editOperatingLimit,
@@ -18,22 +19,33 @@ const {
 const { confirmDecision, rejectRequest, waitForApprovalRequest } = require('./helpers/approval.helper');
 const { visitAllPages } = require('./helpers/pagination.helper');
 
-const operatingLimitServices = [
-  'Playwright Service 49926838',
-  'Playwright Service 50201307',
-  'Playwright Service 51563746',
-];
+const operatingLimitServices = [];
 
 test.describe.configure({ mode: 'serial' });
 
 test.describe('Operating Limit Configuration workflow', () => {
   test('maker creates three operating limits, checker approves two and rejects one', async ({ page, auth }) => {
     await auth.loginAs('maker');
+
     for (let i = 0; i < 3; i += 1) {
-      await openCreateOperatingLimit(page);
-      await submitAndCheckRequiredOperatingLimitFields(page);
-      await fillVisibleOperatingLimitForm(page, i, uniqueOperatingLimitRemark(i), operatingLimitServices[i]);
-      operatingLimitRequestIds.push(await submitUniqueOperatingLimit(page, i, uniqueOperatingLimitRemark(i)));
+      let requestId = null;
+      for (const service of operatingLimitServiceChoices) {
+        if (operatingLimitServices.includes(service)) continue;
+        await openCreateOperatingLimit(page);
+        await submitAndCheckRequiredOperatingLimitFields(page);
+        await fillVisibleOperatingLimitForm(page, i, uniqueOperatingLimitRemark(i), service);
+        requestId = await submitUniqueOperatingLimit(page, i, uniqueOperatingLimitRemark(i));
+        if (requestId) {
+          operatingLimitServices.push(service);
+          break;
+        }
+        const createDialog = page.getByRole('dialog', { name: /Create Operating Limit/i });
+        if (await createDialog.count()) {
+          await createDialog.getByRole('button', { name: 'Close' }).click({ force: true }).catch(() => {});
+        }
+      }
+      expect(requestId).toBeTruthy();
+      operatingLimitRequestIds.push(requestId);
     }
 
     await page.getByRole('tab', { name: 'My Requests' }).click();
@@ -56,7 +68,9 @@ test.describe('Operating Limit Configuration workflow', () => {
         await page.getByRole('textbox', { name: /Remarks.*reject/i }).fill('Rejected by automated test');
         await rejectRequest(page);
       } else {
-        await page.getByRole('button', { name: /^Approve$/i }).click();
+        const approveButton = page.getByRole('button', { name: /approve/i }).last();
+        await expect(approveButton).toBeVisible({ timeout: 15_000 });
+        await approveButton.click();
         await confirmDecision(page);
       }
       await page.goto('/approvals/approval-queues/system-configuration-approval');
@@ -100,6 +114,8 @@ test.describe('Operating Limit Configuration workflow', () => {
   test('maker edits one approved operating limit and deactivates another', async ({ page, auth }) => {
     await auth.loginAs('maker');
     await page.goto(operatingLimitConfigurationPath);
+    const search = page.getByRole('searchbox', { name: /Search by Limit ID, Service or User ID/i });
+    await search.fill(operatingLimitServices[0]);
     const firstLimit = page.getByRole('row', { name: new RegExp(operatingLimitServices[0]) });
     await expect(firstLimit).toBeVisible();
     await firstLimit.click();
@@ -107,6 +123,7 @@ test.describe('Operating Limit Configuration workflow', () => {
     operatingLimitUpdateRequestIds.push(await editOperatingLimit(page, `PW edited ${runId}`));
 
     await page.goto(operatingLimitConfigurationPath);
+    await search.fill(operatingLimitServices[1]);
     const secondLimit = page.getByRole('row', { name: new RegExp(operatingLimitServices[1]) });
     await expect(secondLimit).toBeVisible();
     await secondLimit.click();
@@ -161,7 +178,7 @@ test.describe('Operating Limit Configuration workflow', () => {
     await openCreateOperatingLimit(page);
     await fillVisibleOperatingLimitForm(page, 0, `PW duplicate operating limit ${runId}`, operatingLimitServices[0]);
     await page.getByRole('button', { name: 'Submit for Approval' }).click();
-    await expect(page.getByText(/already exists|duplicate|pending request/i).first()).toBeVisible();
+    await expect(page.getByText(/already exists|duplicate|pending request|overlaps another/i).first()).toBeVisible();
     await page.getByRole('button', { name: 'Cancel' }).click();
   });
 

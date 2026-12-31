@@ -34,20 +34,23 @@ const test = base.extend({
 
         let signedIn = false;
         for (let attempt = 0; attempt < 3 && !signedIn; attempt += 1) {
-          await page.goto('/login');
-          const userId = page.getByRole('textbox', { name: 'User ID' });
-          const password = page.getByRole('textbox', { name: 'Password' });
-          const signIn = page.getByRole('button', { name: 'Sign In' });
-          await userId.fill(user.username());
-          await password.fill(user.password());
-          await password.press('Tab');
-          await expect(signIn).toBeEnabled({ timeout: 5_000 });
-          await signIn.click();
           try {
+            await page.goto('/login', { waitUntil: 'domcontentloaded', timeout: 30_000 });
+            const userId = page.locator('input[placeholder="Enter your user ID"]');
+            const password = page.locator('input[placeholder="Enter your password"]');
+            const signIn = page.getByRole('button', { name: 'Sign In' });
+            await expect(userId).toBeVisible({ timeout: 15_000 });
+            await expect(password).toBeVisible({ timeout: 15_000 });
+            await userId.fill(user.username());
+            await password.fill(user.password());
+            await password.press('Tab');
+            await expect(signIn).toBeEnabled({ timeout: 5_000 });
+            await signIn.click();
             await expect(page).not.toHaveURL(/\/login/i, { timeout: 5_000 });
             signedIn = true;
           } catch (error) {
             if (attempt === 2) throw error;
+            await page.waitForTimeout(1_000);
           }
         }
 
